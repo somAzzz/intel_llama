@@ -1,0 +1,28 @@
+services:
+
+  # 主服务：llama.cpp 服务器
+  llama-server:
+    #image: ghcr.io/ggml-org/llama.cpp:server-intel
+    image: llama-cpp-sycl-server:latest
+    container_name: llama-server
+    ports:
+      - "8080:8080"
+    volumes:
+      # 优先读取 .env 中的 MODEL_CACHE_DIR，如果没有，则默认使用 ./hf_cache
+      - ${MODEL_CACHE_DIR:-./hf_cache}:/root/.cache/huggingface
+    environment:
+      - HF_TOKEN=${HF_TOKEN}
+      - DEVICE=SYCL
+      - ONEAPI_DEVICE_SELECTOR=level_zero:0
+    devices:
+      - /dev/dri:/dev/dri # 核心：将 Intel A770 映射进容器
+    entrypoint: /bin/bash
+    command: >
+      -c "source /opt/intel/oneapi/setvars.sh --force 2>&1 && exec /app/llama-server \
+      --host 0.0.0.0 \
+      --port 8080 \
+      -hf unsloth/gemma-4-E4B-it-GGUF:Q8_0 \
+      -ngl 999 \
+      --flash-attn on\
+      -c 4096"
+    restart: unless-stopped
