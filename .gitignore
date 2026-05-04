@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+llama.cpp/
+.env
+docs/
+.gitignore
+
+# Project-specific
+.python-version
+uv.lock
+main.py
