@@ -29,38 +29,52 @@ This project demonstrates how to elegantly deploy a llama.cpp server on an Intel
 
 ```bash
 # 1. 安装 Docker (如未安装) / Install Docker
-curl -fsSL [https://get.docker.com](https://get.docker.com) | sh
+curl -fsSL https://get.docker.com | sh
+```
 
+```bash
 # 2. 添加 Intel 官方 APT 源 (Ubuntu 22.04) / Add Intel official APT repository
 # 获取并保存 Intel 签名密钥 / Download and save the Intel graphics key
-wget -qO - [https://repositories.intel.com/gpu/intel-graphics.key](https://repositories.intel.com/gpu/intel-graphics.key) | \
+wget -qO - https://repositories.intel.com/gpu/intel-graphics.key | \
   sudo gpg --dearmor --yes --output /usr/share/keyrings/intel-graphics.gpg
 # 将源添加到 APT 列表 / Add the repository to the APT sources list
-echo "deb [arch=amd64 signed-by=/usr/share/keyrings/intel-graphics.gpg] [https://repositories.intel.com/gpu/ubuntu](https://repositories.intel.com/gpu/ubuntu) jammy client" | \
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/intel-graphics.gpg] https://repositories.intel.com/gpu/ubuntu jammy client" | \
   sudo tee /etc/apt/sources.list.d/intel-gpu-jammy.list
+```
 
+```bash
 # 3. 安装 Intel GPU 计算驱动 / Install Intel GPU compute drivers
 # 跑大模型必需 level-zero 运行时！
 sudo apt update
 sudo apt install -y intel-opencl-icd intel-level-zero-gpu level-zero intel-gpu-tools
+```
 
+```bash
 # 4. 验证显卡识别 / Verify GPU detection
 ls /dev/dri/
 # 应看到 card0, renderD128 等设备 / You should see card0, renderD128, etc.
-
-# 💡 提示：因为使用了 Docker，你的宿主机无需安装庞大的 oneAPI BaseKit！
-# 💡 Tip: Thanks to Docker, you DO NOT need to install the massive oneAPI BaseKit on your host!
 ```
+
+> 💡 提示：因为使用了 Docker，你的宿主机无需安装庞大的 oneAPI BaseKit！
+> 💡 Tip: Thanks to Docker, you DO NOT need to install the massive oneAPI BaseKit on your host!
 
 ### 初始化配置 / Setup
 
 ```bash
 # 获取项目代码 / Clone this repository
 git clone https://github.com/somAzzz/intel_llama.git
-cd intel_llama
+```
 
+```bash
+cd intel_llama
+```
+
+```bash
 # 复制环境变量模板并填写配置 / Copy env template and configure
 cp .env.example .env
+```
+
+```bash
 # 编辑 .env，填入你的 HF_TOKEN / Edit .env and insert your HF_TOKEN
 nano .env
 ```
@@ -70,15 +84,22 @@ nano .env
 ```bash
 # 1. 克隆官方 llama.cpp 仓库用于构建镜像 / Clone llama.cpp for building the image
 git clone https://github.com/ggerganov/llama.cpp.git
-cd llama.cpp
+```
 
+```bash
+cd llama.cpp
+```
+
+```bash
 # 2. 构建 SYCL 加速镜像 / Build the SYCL accelerated image
 docker build \
   -f .devops/intel.Dockerfile \
   --target server \
   -t llama-cpp-sycl-server:latest \
   .
+```
 
+```bash
 # 3. 回到本项目的根目录启动服务 / Return to this project's root and start the service
 cd ..
 docker compose up -d
@@ -89,10 +110,14 @@ docker compose up -d
 ```bash
 # 检查容器运行状态 / Check container status
 docker ps
+```
 
+```bash
 # 查看运行日志，确认模型是否成功加载 / Check logs to ensure model is loaded
 docker compose logs -f
+```
 
+```bash
 # 验证容器内 GPU 被正确识别 / Verify GPU is detected inside the container
 docker exec llama-server bash -c "source /opt/intel/oneapi/setvars.sh && sycl-ls"
 # 应显示 level_zero:0 设备 / Should display 'level_zero:0' device
@@ -169,11 +194,12 @@ print(response.json())
 **Q: `sycl-ls` 显示空设备或无法调用 GPU？ / `sycl-ls` shows no devices?**
 1. 检查宿主机驱动：`ls /dev/dri/`
 2. **权限问题（最常见）**：确保当前用户在 `docker` 和 `render` 组中：
-   ```bash
-   sudo usermod -aG docker $USER
-   sudo usermod -aG render $USER
-   newgrp docker
-   ```
+
+```bash
+sudo usermod -aG docker $USER
+sudo usermod -aG render $USER
+newgrp docker
+```
 
 **Q: 显存不足 (OOM)？ / Out of Memory?**
 更换更小量化版本的模型 (例如使用 `Q4_0` 代替 `Q8_0`)。
@@ -184,10 +210,14 @@ print(response.json())
 确保在 `.env` 中正确配置了 `HF_TOKEN`。如果遇到网络问题，可以先在本地下载好 GGUF 模型文件，然后通过 Docker Volume 直接挂载到容器中运行。
 
 **Q: 如何彻底清理？ / How to cleanup?**
+
 ```bash
 docker compose down
+```
+
+```bash
 # 如果想删除下载的模型缓存 / If you want to delete downloaded models:
-# rm -rf ./hf_cache
+rm -rf ./hf_cache
 ```
 
 ---
